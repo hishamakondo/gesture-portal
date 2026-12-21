@@ -1,0 +1,1 @@
+{"name":"Gesture Portal","description":"An interactive real-time webcam hand gesture control portal using MediaPipe Gesture Recognizer.","requestFramePermissions":["camera"],"majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]}

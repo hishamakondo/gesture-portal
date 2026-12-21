@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && incoming().keys().hasAll(['uid', 'email', 'createdAt', 'lastActive'])
+        && incoming().keys().size() == 4
+        && incoming().uid == userId
+        && incoming().email is string
+        && incoming().email.size() <= 256
+        && incoming().createdAt == request.time
+        && incoming().lastActive == request.time;
+
+      allow update: if isOwner(userId)
+        && incoming().keys().hasAll(['uid', 'email', 'createdAt', 'lastActive'])
+        && incoming().keys().size() == 4
+        && incoming().uid == userId
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastActive == request.time;
+
+      allow delete: if false; // Profiles cannot be randomly deleted by clients
+    }
+
+    // User subcollections
+    match /users/{userId}/gestureLogs/{logId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId);
+      
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(logId)
+        && incoming().keys().hasAll(['userId', 'gesture', 'confidence', 'source', 'createdAt', 'activeTheme'])
+        && incoming().userId == userId
+        && incoming().gesture in ['None', 'Open_Palm', 'Closed_Fist', 'Thumb_Up', 'Victory', 'Pointing_Up']
+        && incoming().confidence is number
+        && incoming().confidence >= 0.0
+        && incoming().confidence <= 1.0
+        && incoming().source in ['camera', 'keyboard', 'none']
+        && incoming().createdAt == request.time
+        && incoming().activeTheme is string
+        && incoming().activeTheme.size() <= 64
+        && (!incoming().keys().hasAll(['notes']) || (incoming().notes is string && incoming().notes.size() <= 1000));
+
+      allow update, delete: if false; // Gesture Logs are historical and write-once
+    }
+
+    match /users/{userId}/shortcuts/{shortcutId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(shortcutId)
+        && incoming().keys().hasAll(['userId', 'gesture', 'service', 'actionName', 'enabled', 'createdAt'])
+        && incoming().userId == userId
+        && incoming().gesture in ['None', 'Open_Palm', 'Closed_Fist', 'Thumb_Up', 'Victory', 'Pointing_Up']
+        && incoming().service in ['gmail', 'sheets', 'calendar', 'forms', 'tasks', 'picker']
+        && incoming().actionName is string
+        && incoming().actionName.size() <= 128
+        && incoming().enabled is bool
+        && incoming().createdAt == request.time
+        && (!incoming().keys().hasAll(['config']) || incoming().config is map);
+
+      allow update: if isOwner(userId)
+        && incoming().userId == userId
+        && incoming().gesture == existing().gesture
+        && incoming().createdAt == existing().createdAt
+        && incoming().service == existing().service
+        && incoming().actionName is string
+        && incoming().actionName.size() <= 128
+        && incoming().enabled is bool
+        && (!incoming().keys().hasAll(['config']) || incoming().config is map)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['actionName', 'enabled', 'config']);
+
+      allow delete: if isOwner(userId);
+    }
+  }
+}

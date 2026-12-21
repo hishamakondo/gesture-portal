@@ -1,0 +1,60 @@
+{
+  "entities": {
+    "user": {
+      "title": "User",
+      "description": "User profile tracking spatial controller access and status.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The Firebase Authentication User UID" },
+        "email": { "type": "string", "description": "The user's Google Email address" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the profile was generated." },
+        "lastActive": { "type": "string", "format": "date-time", "description": "Timestamp of the last controller session." }
+      },
+      "required": ["uid", "email", "createdAt", "lastActive"]
+    },
+    "gestureLog": {
+      "title": "GestureLog",
+      "description": "Individual record logging gesture activation telemetry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID of the user who performed the gesture." },
+        "gesture": { "type": "string", "description": "The type of gesture captured." },
+        "confidence": { "type": "number", "description": "MediaPipe detection confidence percentage." },
+        "source": { "type": "string", "description": "Input source channel used (camera, keyboard)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Exact moment the gesture was logged." },
+        "activeTheme": { "type": "string", "description": "Active holographic theme at log time." },
+        "notes": { "type": "string", "description": "Optional notes or associated Workspace trigger log message." }
+      },
+      "required": ["userId", "gesture", "confidence", "source", "createdAt", "activeTheme"]
+    },
+    "shortcut": {
+      "title": "Shortcut",
+      "description": "A spatial-gesture automated workspace trigger mapping configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner of the shortcut." },
+        "gesture": { "type": "string", "description": "The trigger gesture associated (e.g., Victory)." },
+        "service": { "type": "string", "description": "The target Workspace service (gmail, sheets, calendar, forms, tasks, picker)." },
+        "actionName": { "type": "string", "description": "The label describing what automation occurs." },
+        "config": { "type": "object", "description": "Dynamic configuration parameters for the trigger." },
+        "enabled": { "type": "boolean", "description": "Trigger enable status." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp." }
+      },
+      "required": ["userId", "gesture", "service", "actionName", "enabled", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "User profiles"
+    },
+    "/users/{userId}/gestureLogs/{logId}": {
+      "schema": "gestureLog",
+      "description": "User specific gesture logs history"
+    },
+    "/users/{userId}/shortcuts/{shortcutId}": {
+      "schema": "shortcut",
+      "description": "User specific gesture to workspace automatic shortcuts map"
+    }
+  }
+}
